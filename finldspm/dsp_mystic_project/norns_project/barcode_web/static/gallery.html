@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DSP MYSTIC 1 — SHOW GALLERY</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #1a0f2e; --bg-2: #241640;
+    --panel: rgba(43, 25, 71, 0.66);
+    --panel-line: rgba(255, 180, 255, 0.16);
+    --sun: #ffcf4d; --pink: #ff5fa2; --teal: #3fd6c8; --lilac: #b98cff;
+    --text: #f4ecff; --text-dim: #b9a8d8;
+    --serif: 'Fraunces', Georgia, serif;
+    --mono: 'Space Mono', 'Courier New', monospace;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; color: var(--text);
+    font-family: var(--mono); font-size: 19px; min-height: 100vh;
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgba(255,95,162,0.20), transparent 60%),
+      radial-gradient(55% 45% at 85% 5%, rgba(63,214,200,0.16), transparent 60%),
+      radial-gradient(70% 60% at 50% 100%, rgba(185,140,255,0.20), transparent 65%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  header { padding: 22px; text-align: center; }
+  header h1 {
+    font-family: var(--serif); font-weight: 600; font-size: 38px; margin: 0;
+    background: linear-gradient(92deg, var(--sun), var(--pink) 40%, var(--lilac) 75%, var(--teal));
+    -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  header .sub { font-family: var(--serif); font-style: italic; font-size: 20px; color: var(--text-dim); margin-top: 4px; }
+  nav.toplinks { display: flex; justify-content: center; gap: 14px; margin-top: 14px; flex-wrap: wrap; }
+  nav.toplinks a {
+    font-family: var(--mono); font-size: 16px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--text); text-decoration: none; border: 1px solid var(--panel-line);
+    border-radius: 999px; padding: 8px 18px; background: var(--panel);
+  }
+  nav.toplinks a.active { border-color: var(--pink); color: var(--pink); }
+  main { max-width: 920px; margin: 0 auto; padding: 18px 16px 60px; }
+
+  .upload-card {
+    background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 20px; padding: 24px; text-align: center; margin-bottom: 26px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  }
+  .upload-card h2 { font-family: var(--serif); font-style: italic; font-size: 24px; color: var(--sun); margin: 0 0 6px; }
+  .upload-card p { color: var(--text-dim); font-size: 17px; margin: 0 0 18px; }
+  .upload-btn {
+    display: inline-block; cursor: pointer;
+    font-family: var(--mono); font-weight: 700; font-size: 20px; letter-spacing: 0.05em;
+    text-transform: uppercase; color: #2a1500;
+    background: linear-gradient(135deg, var(--sun), var(--pink));
+    border: none; border-radius: 14px; padding: 20px 30px;
+    box-shadow: 0 0 26px rgba(255,95,162,0.4);
+  }
+  #file-input { display: none; }
+  #upload-status { margin-top: 16px; font-size: 17px; color: var(--teal); min-height: 22px; }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+  .tile {
+    background: var(--panel); border: 1px solid var(--panel-line);
+    border-radius: 16px; overflow: hidden; display: flex; flex-direction: column;
+  }
+  .tile img, .tile video { width: 100%; height: 200px; object-fit: cover; display: block; background: #000; }
+  .tile audio { width: 100%; margin-top: 50px; }
+  .tile .meta { padding: 10px 12px; font-size: 14px; color: var(--text-dim); word-break: break-all; }
+  .tile.audio-tile, .tile.other-tile {
+    align-items: center; justify-content: center; min-height: 200px; padding: 16px;
+    font-family: var(--serif); font-style: italic; font-size: 18px; color: var(--lilac); text-align: center;
+  }
+  .empty { text-align: center; color: var(--text-dim); font-family: var(--serif); font-style: italic; font-size: 20px; padding: 40px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>SHOW GALLERY</h1>
+  <div class="sub">drop in photos, video & sound from the night</div>
+  <nav class="toplinks">
+    <a href="/">CONTROL</a>
+    <a href="/gallery" class="active">SHOW GALLERY</a>
+  </nav>
+</header>
+
+<main>
+  <div class="upload-card">
+    <h2>add to the show</h2>
+    <p>images, video, audio &mdash; up to 200 MB each. visible to everyone here.</p>
+    <label class="upload-btn" for="file-input">CHOOSE FILES</label>
+    <input type="file" id="file-input" multiple
+           accept="image/*,video/*,audio/*">
+    <div id="upload-status"></div>
+  </div>
+
+  <div class="gallery" id="gallery"></div>
+</main>
+
+<script>
+const fileInput = document.getElementById("file-input");
+const statusEl = document.getElementById("upload-status");
+const gallery = document.getElementById("gallery");
+
+fileInput.addEventListener("change", async () => {
+  if (!fileInput.files.length) return;
+  const form = new FormData();
+  for (const f of fileInput.files) form.append("file", f, f.name);
+  statusEl.textContent = "uploading " + fileInput.files.length + " file(s)...";
+  try {
+    const res = await fetch("/upload", { method: "POST", body: form });
+    const data = await res.json();
+    if (data.ok) {
+      statusEl.textContent = "added " + (data.saved.length) + " file(s)!";
+      loadGallery();
+    } else {
+      statusEl.textContent = "error: " + (data.error || "upload failed");
+    }
+  } catch (e) {
+    statusEl.textContent = "upload failed: " + e.message;
+  }
+  fileInput.value = "";
+});
+
+async function loadGallery() {
+  try {
+    const res = await fetch("/list");
+    const files = await res.json();
+    gallery.innerHTML = "";
+    if (!files.length) {
+      const e = document.createElement("div");
+      e.className = "empty";
+      e.textContent = "nothing here yet — be the first to add something";
+      gallery.appendChild(e);
+      return;
+    }
+    for (const f of files) {
+      const url = "/uploads/" + encodeURIComponent(f.name);
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      if (f.kind === "image") {
+        const img = document.createElement("img");
+        img.src = url; img.loading = "lazy";
+        tile.appendChild(img);
+      } else if (f.kind === "video") {
+        const v = document.createElement("video");
+        v.src = url; v.controls = true;
+        tile.appendChild(v);
+      } else if (f.kind === "audio") {
+        tile.className = "tile audio-tile";
+        const a = document.createElement("audio");
+        a.src = url; a.controls = true;
+        tile.appendChild(a);
+      } else {
+        tile.className = "tile other-tile";
+        const link = document.createElement("a");
+        link.href = url; link.textContent = "open file";
+        link.style.color = "var(--teal)";
+        tile.appendChild(link);
+      }
+      gallery.appendChild(tile);
+    }
+  } catch (e) {
+    gallery.innerHTML = '<div class="empty">could not load gallery</div>';
+  }
+}
+
+loadGallery();
+setInterval(loadGallery, 8000); // refresh so everyone sees new uploads
+</script>
+</body>
+</html>

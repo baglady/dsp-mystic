@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>DSP MYSTIC 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500;1,9..144,600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* cosmic-disco palette (offline-safe; fonts fall back gracefully) */
+    --bg: #1a0f2e;            /* deep aubergine */
+    --bg-2: #241640;
+    --panel: rgba(43, 25, 71, 0.66);
+    --panel-line: rgba(255, 180, 255, 0.16);
+    --sun: #ffcf4d;
+    --pink: #ff5fa2;
+    --teal: #3fd6c8;
+    --lilac: #b98cff;
+    --text: #f4ecff;
+    --text-dim: #b9a8d8;
+    --serif: 'Fraunces', Georgia, 'Times New Roman', serif;
+    --mono: 'Space Mono', 'Courier New', monospace;
+
+    /* type scale -- intentionally LARGE for all ages / distance reading */
+    --fs-title: 40px;
+    --fs-h2: 22px;
+    --fs-body: 19px;
+    --fs-label: 18px;
+    --fs-control: 20px;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background:
+      radial-gradient(60% 50% at 15% 10%, rgba(255,95,162,0.20), transparent 60%),
+      radial-gradient(55% 45% at 85% 5%, rgba(63,214,200,0.16), transparent 60%),
+      radial-gradient(70% 60% at 50% 100%, rgba(185,140,255,0.20), transparent 65%),
+      radial-gradient(50% 40% at 90% 80%, rgba(255,207,77,0.14), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: var(--fs-body);
+    overscroll-behavior: none;
+    touch-action: manipulation;
+    user-select: none;
+    min-height: 100vh;
+  }
+
+  /* slow drifting glow wash */
+  body::before {
+    content: "";
+    position: fixed; inset: -30%;
+    background:
+      radial-gradient(35% 30% at 30% 40%, rgba(255,207,77,0.10), transparent 70%),
+      radial-gradient(40% 35% at 70% 60%, rgba(255,95,162,0.10), transparent 70%);
+    animation: drift 26s ease-in-out infinite alternate;
+    pointer-events: none; z-index: 0;
+  }
+  @keyframes drift {
+    0%   { transform: translate(-4%, -3%) rotate(0deg); }
+    100% { transform: translate(4%, 3%) rotate(8deg); }
+  }
+
+  header, main, .connect-banner { position: relative; z-index: 1; }
+
+  header {
+    padding: 22px 22px 16px;
+    text-align: center;
+  }
+  header h1 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: var(--fs-title);
+    letter-spacing: 0.02em;
+    margin: 0;
+    background: linear-gradient(92deg, var(--sun), var(--pink) 40%, var(--lilac) 75%, var(--teal));
+    -webkit-background-clip: text; background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 40px rgba(255,95,162,0.25);
+  }
+  header .sub {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 20px;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  #status {
+    display: inline-block;
+    margin-top: 10px;
+    font-family: var(--mono);
+    font-size: 15px;
+    color: var(--text-dim);
+    letter-spacing: 0.08em;
+  }
+  #status.connected { color: var(--teal); }
+
+  nav.toplinks {
+    display: flex; justify-content: center; gap: 14px;
+    margin-top: 12px; flex-wrap: wrap;
+  }
+  nav.toplinks a {
+    font-family: var(--mono);
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text);
+    text-decoration: none;
+    border: 1px solid var(--panel-line);
+    border-radius: 999px;
+    padding: 8px 18px;
+    background: var(--panel);
+  }
+  nav.toplinks a.active { border-color: var(--pink); color: var(--pink); }
+
+  .connect-banner {
+    display: flex; align-items: center; gap: 16px;
+    margin: 14px auto 0; max-width: 760px;
+    padding: 14px 18px;
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 16px;
+  }
+  .connect-banner .qr { width: 70px; height: 70px; border-radius: 8px; background:#fff; padding: 4px; }
+  .connect-label { font-family: var(--mono); font-size: 14px; letter-spacing: 0.15em; color: var(--text-dim); }
+  .connect-url { font-family: var(--mono); font-size: 20px; color: var(--sun); margin-top: 3px; word-break: break-all; }
+  .hide-banner-btn {
+    margin-left: auto; background: none; border: 1px solid var(--panel-line);
+    color: var(--text-dim); border-radius: 50%; width: 40px; height: 40px; font-size: 22px;
+  }
+  .connect-banner.hidden { display: none; }
+
+  main {
+    padding: 18px 16px 60px;
+    display: flex; flex-direction: column; gap: 22px;
+    max-width: 860px; margin: 0 auto;
+  }
+
+  section.group {
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    padding: 20px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  section.group h2 {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: var(--fs-h2);
+    color: var(--sun);
+    margin: 0 0 16px 0;
+    letter-spacing: 0.02em;
+  }
+
+  /* buttons */
+  .button-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .btn {
+    position: relative;
+    background: rgba(26,15,46,0.7);
+    border: 2px solid var(--panel-line);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: var(--fs-control);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 22px 10px;
+    border-radius: 14px;
+    text-align: center;
+  }
+  .btn.active {
+    background: linear-gradient(135deg, var(--pink), var(--lilac));
+    border-color: var(--pink);
+    color: #fff;
+    box-shadow: 0 0 26px rgba(255,95,162,0.45);
+  }
+  .btn.momentary:active {
+    background: var(--sun); border-color: var(--sun); color: #2a1500;
+    box-shadow: 0 0 26px rgba(255,207,77,0.5);
+  }
+
+  /* sliders */
+  .slider-block { margin-bottom: 20px; }
+  .slider-block:last-child { margin-bottom: 0; }
+  .slider-label {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-family: var(--mono);
+    font-size: var(--fs-label);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .slider-label .val { color: var(--teal); font-size: 18px; }
+  input[type=range] {
+    -webkit-appearance: none; appearance: none;
+    width: 100%; height: 48px; background: transparent; margin: 0;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--lilac), var(--teal));
+  }
+  input[type=range]::-moz-range-track {
+    height: 12px; border-radius: 6px;
+    background: linear-gradient(90deg, var(--lilac), var(--teal));
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--sun); border: 3px solid #fff; margin-top: -15px;
+    box-shadow: 0 0 18px rgba(255,207,77,0.6);
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--sun); border: 3px solid #fff;
+    box-shadow: 0 0 18px rgba(255,207,77,0.6);
+  }
+
+  /* XY pads */
+  .xy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+    gap: 22px;
+  }
+  .xy-pad-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .xy-pad-title {
+    font-family: var(--serif); font-style: italic;
+    font-size: 21px; color: var(--pink);
+  }
+  .xy-selectors { display: flex; flex-direction: column; gap: 10px; }
+  .xy-sel-row { display: flex; align-items: center; gap: 10px; }
+  .xy-sel-row .axis-tag {
+    font-family: var(--mono); font-weight: 700; font-size: 20px;
+    width: 34px; text-align: center;
+    color: var(--bg); border-radius: 8px; padding: 8px 0;
+  }
+  .axis-tag.x { background: var(--teal); }
+  .axis-tag.y { background: var(--sun); }
+  /* BIG selectors -- easy to read and tap */
+  .xy-sel-row select {
+    flex: 1;
+    background: rgba(26,15,46,0.9);
+    color: var(--text);
+    border: 2px solid var(--panel-line);
+    border-radius: 12px;
+    font-family: var(--mono);
+    font-size: 20px;
+    padding: 16px 14px;
+    min-height: 56px;
+  }
+  .xy-sel-row select optgroup {
+    background: var(--bg-2); color: var(--sun);
+    font-style: normal; font-size: 18px;
+  }
+  .xy-sel-row select option {
+    background: var(--bg); color: var(--text); font-size: 20px;
+  }
+
+  .xy-pad {
+    position: relative; width: 100%; aspect-ratio: 1 / 1;
+    background:
+      repeating-linear-gradient(90deg, var(--panel-line) 0 1px, transparent 1px 25%),
+      repeating-linear-gradient(0deg, var(--panel-line) 0 1px, transparent 1px 25%),
+      rgba(26,15,46,0.65);
+    border: 2px solid var(--panel-line);
+    border-radius: 16px;
+    touch-action: none; overflow: hidden;
+  }
+  .xy-pad .crosshair {
+    position: absolute; width: 40px; height: 40px; border-radius: 50%;
+    background: radial-gradient(circle, var(--sun), var(--pink));
+    border: 3px solid #fff; transform: translate(-50%, -50%);
+    pointer-events: none; left: 50%; top: 50%;
+    box-shadow: 0 0 30px rgba(255,95,162,0.7);
+  }
+  .xy-pad .axis-readout {
+    position: absolute; font-family: var(--mono); font-size: 15px;
+    color: var(--text-dim); pointer-events: none; letter-spacing: 0.06em;
+  }
+  .axis-readout.x-r { bottom: 8px; right: 12px; }
+  .axis-readout.y-r { top: 8px; left: 12px; writing-mode: vertical-rl; }
+
+  footer {
+    text-align: center; padding: 28px 16px 50px;
+    font-family: var(--serif); font-style: italic;
+    font-size: 17px; color: var(--text-dim);
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>DSP MYSTIC 1</h1>
+  <div class="sub">a feedback ritual</div>
+  <div id="status">connecting...</div>
+  <nav class="toplinks">
+    <a href="/" class="active">CONTROL</a>
+    <a href="/gallery">SHOW GALLERY</a>
+  </nav>
+</header>
+
+<div id="connect-banner" class="connect-banner">
+  <img src="qr.png" alt="QR code to connect" class="qr">
+  <div>
+    <div class="connect-label">SCAN TO JOIN</div>
+    <div class="connect-url" id="connect-url">http://172.24.1.1:8080/</div>
+  </div>
+  <button id="hide-banner" class="hide-banner-btn">&times;</button>
+</div>
+
+<main id="app"></main>
+
+<footer>DSP MYSTIC 1 &middot; many hands on one instrument</footer>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
